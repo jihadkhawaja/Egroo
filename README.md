@@ -9,8 +9,21 @@ Egroo is a self-hosted chat platform built with .NET 10, Avalonia, ASP.NET Core,
 - Join channel voice calls over WebRTC.
 - Pair two nearby devices for end-to-end encrypted text and voice without an Egroo server.
 - Create AI agents, chat with them directly, or mention them in channels.
+- Let agents recall saved notes across sessions, with separate memory for each agent and channel.
 
 ## Run locally
+
+Initialize the AgentSpace submodule and its MAGICore dependency before building the API. [AgentSpace source](https://github.com/jihadkhawaja/AgentSpace)
+
+```sh
+git submodule update --init --recursive
+```
+
+### Agent workspaces
+
+On Windows and Linux API hosts, an agent can save, recall, and forget notes in its owner's private chats. Each channel has separate memory for that agent. The agent owner can ask it to save or forget notes from within the channel. One-time tasks can recall the owner's private notes. To remove a note from future recall, ask the agent to forget it. **Reset conversation session** resets the current chat session.
+
+AgentSpace stores notes and their audit history under `App_Data/agent-workspaces`. When deploying in Docker, keep this directory on the API's persistent data volume. Set `AgentSpace:DataPath` to use a different local directory or set `AgentSpace:Enabled` to `false` to disable the memory tools.
 
 ### VS Code
 

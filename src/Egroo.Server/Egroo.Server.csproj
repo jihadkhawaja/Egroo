@@ -46,6 +46,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="../../external/AgentSpace/src/AgentSpace.Infrastructure/AgentSpace.Infrastructure.csproj" />
+    <ProjectReference Include="../../external/AgentSpace/src/AgentSpace.MagiCore/AgentSpace.MagiCore.csproj" />
     <ProjectReference Include="..\Egroo.Contracts\Egroo.Contracts.csproj" />
     <ProjectReference Include="..\Egroo.Server.SignalR\Egroo.Server.SignalR.csproj" />
   </ItemGroup>

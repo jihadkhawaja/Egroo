@@ -1,4 +1,11 @@
 <Solution>
+  <Folder Name="/AgentSpace/">
+    <Project Path="../external/AgentSpace/src/AgentSpace.Application/AgentSpace.Application.csproj" />
+    <Project Path="../external/AgentSpace/src/AgentSpace.Domain/AgentSpace.Domain.csproj" />
+    <Project Path="../external/AgentSpace/src/AgentSpace.Infrastructure/AgentSpace.Infrastructure.csproj" />
+    <Project Path="../external/AgentSpace/src/AgentSpace.MagiCore/AgentSpace.MagiCore.csproj" />
+    <Project Path="../external/AgentSpace/external/MAGICore/src/MagiCore/MagiCore.csproj" />
+  </Folder>
   <Folder Name="/Client/">
     <Project Path="Egroo.Avalonia/App/Egroo.Avalonia.csproj" />
     <Project Path="Egroo.Avalonia/Desktop/Egroo.Avalonia.Desktop.csproj" />

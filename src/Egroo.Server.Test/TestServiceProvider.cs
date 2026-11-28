@@ -78,6 +78,7 @@ namespace Egroo.Server.Test
             services.AddSingleton<ChannelFileStorageService>();
             services.AddSingleton<AgentSkillsService>();
             services.AddSingleton<AgentManagedSkillsService>();
+            services.AddSingleton<AgentWorkspaceService>();
             services.AddHttpClient("McpClient");
             services.AddSingleton<McpClientService>();
             services.AddSingleton<AgentRuntimeService>();

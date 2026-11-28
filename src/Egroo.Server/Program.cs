@@ -241,6 +241,7 @@ public partial class Program
         services.AddSingleton<ChannelFileStorageService>();
         services.AddSingleton<AgentSkillsService>();
         services.AddSingleton<AgentManagedSkillsService>();
+        services.AddSingleton<AgentWorkspaceService>();
         services.AddSingleton<McpClientService>();
         services.AddSingleton<AgentRuntimeService>();
         if (configuration.GetValue("AgentTasks:WorkerEnabled", true))

@@ -2,7 +2,7 @@
 
 A one-time task is a private work item for an active agent that you own. The owner can create, view, list, or cancel their tasks. An agent in a channel or a friends list is governed by the separate conversation rules. Task state and results are stored by the server outside channel timelines and agent conversations.
 
-The hosted worker runs tasks submitted by an owner. Each task uses the agent's configured model and system instructions in a fresh request. The worker sends the prompt and instructions to that model provider. The request is limited to those inputs. Set `AgentTasks:WorkerEnabled` to `false` to pause execution and keep accepting queued work.
+The hosted worker runs tasks submitted by an owner. Each task starts a fresh request with the agent's configured model, system instructions, and the task prompt. When AgentSpace is enabled, a task can also recall the agent's private saved notes for that owner. Recalled notes are sent to the configured model provider as tool results. Set `AgentTasks:WorkerEnabled` to `false` to pause execution and keep accepting queued work.
 
 ## API
 

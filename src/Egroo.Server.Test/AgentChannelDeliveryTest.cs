@@ -68,6 +68,7 @@ public class AgentChannelDeliveryTest
         });
         var agentService = new AgentChannelService(
             services.GetRequiredService<IServiceScopeFactory>(), services.GetRequiredService<AgentSkillsService>(),
+            services.GetRequiredService<AgentWorkspaceService>(),
             storageEncryption, encryption, services.GetRequiredService<McpClientService>(),
             hub, tracker, loggerFactory, services, loggerFactory.CreateLogger<AgentChannelService>());
 

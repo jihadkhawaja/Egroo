@@ -18,6 +18,7 @@ namespace Egroo.Server.Services
     {
         private readonly IServiceScopeFactory _scopeFactory;
         private readonly AgentSkillsService _agentSkillsService;
+        private readonly AgentWorkspaceService _agentWorkspaces;
         private readonly EncryptionService _encryptionService;
         private readonly McpClientService _mcpClientService;
         private readonly ILoggerFactory _loggerFactory;
@@ -27,6 +28,7 @@ namespace Egroo.Server.Services
         public AgentRuntimeService(
             IServiceScopeFactory scopeFactory,
             AgentSkillsService agentSkillsService,
+            AgentWorkspaceService agentWorkspaces,
             EncryptionService encryptionService,
             McpClientService mcpClientService,
             ILoggerFactory loggerFactory,
@@ -35,6 +37,7 @@ namespace Egroo.Server.Services
         {
             _scopeFactory = scopeFactory;
             _agentSkillsService = agentSkillsService;
+            _agentWorkspaces = agentWorkspaces;
             _encryptionService = encryptionService;
             _mcpClientService = mcpClientService;
             _loggerFactory = loggerFactory;
@@ -53,7 +56,9 @@ namespace Egroo.Server.Services
                 return null;
 
             string? apiKey = string.IsNullOrWhiteSpace(definition.ApiKey) ? null : _encryptionService.Decrypt(definition.ApiKey);
-            var agent = CreateAgentStatic(definition, apiKey, definition.Instructions ?? string.Empty, [],
+            var tools = new List<AITool>();
+            _agentWorkspaces.AddMemoryTools(tools, definition, allowChanges: false);
+            var agent = CreateAgentStatic(definition, apiKey, definition.Instructions ?? string.Empty, tools,
                 loggerFactory: _loggerFactory);
             var response = await agent.RunAsync(new ChatMessage(ChatRole.User, task.Prompt),
                 cancellationToken: cancellationToken);
@@ -499,6 +504,7 @@ namespace Egroo.Server.Services
         /// </summary>
         private AIAgent CreateAgent(AgentDefinition agentDef, string? apiKey, string instructions, IList<AITool> tools, IReadOnlyList<AgentSkillDirectory> skillDirectories)
         {
+            _agentWorkspaces.AddMemoryTools(tools, agentDef, allowChanges: true);
             var contextProviders = _agentSkillsService.CreateContextProviders(skillDirectories, agentDef.SkillsInstructionPrompt);
             return CreateAgentStatic(agentDef, apiKey, instructions, tools, contextProviders, _loggerFactory, _serviceProvider);
         }

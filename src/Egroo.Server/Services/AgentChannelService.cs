@@ -22,6 +22,7 @@ namespace Egroo.Server.Services
     {
         private readonly IServiceScopeFactory _scopeFactory;
         private readonly AgentSkillsService _agentSkillsService;
+        private readonly AgentWorkspaceService _agentWorkspaces;
         private readonly EncryptionService _encryptionService;
         private readonly EndToEndEncryptionService _endToEndEncryptionService;
         private readonly McpClientService _mcpClientService;
@@ -35,6 +36,7 @@ namespace Egroo.Server.Services
         public AgentChannelService(
             IServiceScopeFactory scopeFactory,
             AgentSkillsService agentSkillsService,
+            AgentWorkspaceService agentWorkspaces,
             EncryptionService encryptionService,
             EndToEndEncryptionService endToEndEncryptionService,
             McpClientService mcpClientService,
@@ -46,6 +48,7 @@ namespace Egroo.Server.Services
         {
             _scopeFactory = scopeFactory;
             _agentSkillsService = agentSkillsService;
+            _agentWorkspaces = agentWorkspaces;
             _encryptionService = encryptionService;
             _endToEndEncryptionService = endToEndEncryptionService;
             _mcpClientService = mcpClientService;
@@ -277,6 +280,9 @@ namespace Egroo.Server.Services
 
             var instructions = await BuildChannelInstructionsAsync(dbContext, agentDef);
             var tools = await BuildTools(dbContext, agentDef.Id, agentDef.UserId);
+            _agentWorkspaces.AddMemoryTools(tools, agentDef,
+                allowChanges: triggerMessage.AgentDefinitionId is null && triggerMessage.SenderId == agentDef.UserId,
+                channelId: triggerMessage.ChannelId);
             var contextProviders = await BuildContextProvidersAsync(dbContext, agentDef.Id, agentDef.SkillsInstructionPrompt);
 
             return new AgentRunContext(apiKey, agentPrivateKey, instructions, tools, contextProviders);

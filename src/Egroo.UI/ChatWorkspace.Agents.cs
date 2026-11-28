@@ -320,7 +320,7 @@ public sealed partial class ChatWorkspace
         var header = ConversationHeading(conversation.Title ?? agent.Name, "conversations", () => ShowConversationsAsync(agent),
             BadgeIcon(AgentIcon, TokenSurface, AccentInk), $"{agent.Name} · Agent");
         var more = MenuButton("More", ("Older messages", () => OpenAgentConversationAsync(agent, conversation, take + 50)),
-            ("Clear memory", () => RequireAsync(service.ClearConversationMemory(conversation.Id))));
+            ("Reset conversation session", () => RequireAsync(service.ClearConversationMemory(conversation.Id))));
         var flyout = (Flyout)more.Flyout!;
         AddConfirmation((StackPanel)flyout.Content!, "Delete conversation", async () =>
         {
