@@ -1,0 +1,3 @@
+[submodule "external/AgentSpace"]
+	path = external/AgentSpace
+	url = https://github.com/jihadkhawaja/AgentSpace.git
