@@ -135,54 +135,6 @@
         });
     }
 
-    async function importLegacyHistory(scope, channel) {
-        const marker = "legacy-import:" + scope;
-        if (await cache("readonly", store => store.get(marker))) return;
-        const legacy = await new Promise((resolve, reject) => {
-            const request = indexedDB.open("EgrooDatabase");
-            let missing = false;
-            request.onupgradeneeded = () => { missing = true; request.transaction.abort(); };
-            request.onerror = () => missing ? resolve(null) : reject(request.error);
-            request.onsuccess = () => resolve(request.result);
-        });
-        if (legacy) {
-            try {
-                const name = [...legacy.objectStoreNames].find(value => value.toLowerCase() === "messages");
-                if (name) {
-                    const records = await new Promise((resolve, reject) => {
-                        const store = legacy.transaction(name, "readonly").objectStore(name);
-                        const request = store.getAll();
-                        request.onsuccess = () => resolve(request.result);
-                        request.onerror = () => reject(request.error);
-                    });
-                    const db = await openCache();
-                    await new Promise((resolve, reject) => {
-                        const tx = db.transaction("cache", "readwrite");
-                        const store = tx.objectStore("cache");
-                        for (const record of records.filter(item => item.channelId === channel)) {
-                            const reference = record.referenceId ?? record.id;
-                            const key = scope + "/" + reference;
-                            const existing = store.get(key);
-                            existing.onsuccess = () => {
-                                if (existing.result?.content == null && reference && record.content) {
-                                    putHistory(store, scope, {
-                                        ...record, referenceId: reference,
-                                        dateSeen: existing.result?.dateSeen ?? record.dateSeen
-                                    }, key);
-                                }
-                            };
-                        }
-                        tx.oncomplete = resolve;
-                        tx.onabort = () => reject(tx.error);
-                    });
-                }
-            } finally {
-                legacy.close();
-            }
-        }
-        await cache("readwrite", store => store.put(true, marker));
-    }
-
     const voice = globalThis.webrtcInterop;
     const encryption = globalThis.egrooCrypto;
     const nearby = globalThis.egrooNearby;
@@ -200,7 +152,6 @@
         ["storage.remove", key => localStorage.removeItem(key)],
         ["history.get", readHistory],
         ["history.put", storeMessage],
-        ["history.importLegacy", importLegacyHistory],
         ["media.events", () => events.splice(0)],
         ["file.save", (base64, name) => {
             const url = URL.createObjectURL(new Blob([Uint8Array.from(atob(base64), char => char.charCodeAt(0))]));

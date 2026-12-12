@@ -102,7 +102,7 @@ The [main solution](src/Egroo.slnx) includes the desktop client, server, librari
 
 Self-hosted APIs default to `App_Data/egroo.db` under their content root. Configure your own JWT and encryption secrets for a hosted deployment. Set `Database:Provider` to `PostgreSQL` and supply `ConnectionStrings:DefaultConnection` to use a PostgreSQL server. [Server configuration](wiki/Configuration.md)
 
-Set `EgrooApiUrl` when publishing a client for your own server. To publish the WebAssembly client, install the workload and build against your public API address.
+Clients default to `http://localhost:5176/` on the device running the app or browser. Set `EgrooApiUrl` to your server's HTTPS address when publishing for other devices. For WebAssembly, install the workload and replace the example URL below.
 
 ```sh
 dotnet workload install wasm-tools
