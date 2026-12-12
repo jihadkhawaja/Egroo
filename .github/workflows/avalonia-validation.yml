@@ -232,7 +232,7 @@ jobs:
             -p:AndroidPackageFormats=apk -p:JavaSdkDirectory="$JAVA_HOME_17_X64" \
             -p:AndroidManifest=Smoke.AndroidManifest.xml -p:ApplicationId=com.jihadkhawaja.egroo.smoke \
             -p:EgrooApiUrl=http://127.0.0.1:5187/
-      - name: Verify offline startup and authenticated native chat
+      - name: Verify offline startup, Nearby resume and authenticated native chat
         shell: bash
         timeout-minutes: 18
         run: |
@@ -280,7 +280,7 @@ jobs:
           smoke_apk="$(find "$RUNNER_TEMP/egroo-android-smoke/bin" -name 'com.jihadkhawaja.egroo.smoke-Signed.apk' -print -quit)"
           test -n "$apk" && test -n "$smoke_apk"
           if ! node scripts/performance/android-conversation.mjs "$adb_device" "$apk" "$smoke_apk" \
-            "$RUNNER_TEMP/egroo-android-api" "$RUNNER_TEMP/egroo-android-results"; then
+            "$RUNNER_TEMP/egroo-android-api" "$RUNNER_TEMP/egroo-android-results" --nearby; then
             adb -s "$adb_device" logcat -d -s AndroidRuntime ActivityManager | tail -n 100
             exit 1
           fi

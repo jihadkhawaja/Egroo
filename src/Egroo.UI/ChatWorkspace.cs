@@ -53,6 +53,7 @@ public sealed partial class ChatWorkspace : UserControl
         ShowAuthentication();
         _mediaTimer.Tick += (_, _) => _ = PollMediaAsync();
         _nearbyTimer.Tick += (_, _) => PollNearby();
+        TrackNearbyVisibility();
         AttachedToVisualTree += (_, _) =>
         {
             _mediaTimer.Start();

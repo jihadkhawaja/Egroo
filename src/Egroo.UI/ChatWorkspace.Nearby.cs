@@ -1,11 +1,13 @@
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Platform;
 using Avalonia.Threading;
 using Egroo.UI.Services;
 
@@ -19,6 +21,50 @@ public sealed partial class ChatWorkspace
     private bool _nearbyOpen;
     private bool _nearbyBusy;
     private Task? _nearbyPoll;
+    private TaskCompletionSource? _nearbyResume;
+
+    private void TrackNearbyVisibility()
+    {
+        if (!OperatingSystem.IsAndroid() ||
+            Application.Current?.TryGetFeature<IActivatableLifetime>() is not { } lifetime)
+            return;
+
+        AttachedToVisualTree += (_, _) =>
+        {
+            lifetime.Deactivated += OnDeactivated;
+            lifetime.Activated += OnActivated;
+        };
+        DetachedFromVisualTree += (_, _) =>
+        {
+            lifetime.Deactivated -= OnDeactivated;
+            lifetime.Activated -= OnActivated;
+            _nearbyResume?.TrySetResult();
+            _nearbyResume = null;
+        };
+
+        void OnDeactivated(object? sender, ActivatedEventArgs args)
+        {
+            if (args.Kind == ActivationKind.Background && _nearbyOpen)
+                _nearbyResume ??= new(TaskCreationOptions.RunContinuationsAsynchronously);
+        }
+
+        void OnActivated(object? sender, ActivatedEventArgs args)
+        {
+            if (args.Kind != ActivationKind.Background || _nearbyResume is not { } resume)
+                return;
+
+            // Android can activate the activity before Avalonia has a drawing surface.
+            TopLevel.GetTopLevel(this)?.RequestAnimationFrame(_ =>
+            {
+                if (_nearbyResume != resume)
+                    return;
+                _nearbyResume = null;
+                resume.TrySetResult();
+                if (_nearbyTimer.IsEnabled)
+                    PollNearby();
+            });
+        }
+    }
 
     private enum NearbyPairingStep { Choose, EnterInvitation, EnterReply, Verify, Ended }
 
@@ -442,6 +488,9 @@ public sealed partial class ChatWorkspace
             try
             {
                 var state = await _nearby.PollAsync();
+                // A poll already in flight drained these messages from the runtime.
+                if (_nearbyResume is { } resume)
+                    await resume.Task;
                 retry.IsVisible = false;
                 update(state);
             }
@@ -487,7 +536,7 @@ public sealed partial class ChatWorkspace
 
     private void PollNearby()
     {
-        if (_nearbyBusy || _nearbyPoll is { IsCompleted: false } || _refreshNearby is not { } refresh)
+        if (_nearbyResume is not null || _nearbyBusy || _nearbyPoll is { IsCompleted: false } || _refreshNearby is not { } refresh)
             return;
         _nearbyPoll = refresh();
     }

@@ -111,6 +111,75 @@ async function dismissIme() {
         await shell('input', 'keyevent', 'KEYCODE_BACK');
 }
 
+// Use the two installed packages as independent peers on the disposable emulator.
+// Keep the API offline and only enable virtual Wi-Fi once both peers are in Nearby.
+async function verifyNearbyResume() {
+    const press = async (pkg, label) => tap(await waitForControl(pkg, label, 'button'));
+    const verifyCode = async pkg => {
+        const nodes = await screen(pkg);
+        const code = nodes.map(n => n.attributes.text).find(t => /^(?:[A-F0-9]{8} ){3}[A-F0-9]{8}$/.test(t));
+        assert.ok(code, 'Missing Nearby verification code.');
+        return code;
+    };
+    async function sendAndResume(sender, receiver, message) {
+        await tap(await waitForControl(sender, 'Message', 'edit'));
+        await input(message);
+        await dismissIme();
+        await press(sender, 'Send');
+        await until('outgoing Nearby message', async () =>
+            (await screen(sender)).some(n => n.attributes.class === 'TextBlock' && hasLabel(n, message)));
+        await startApp(receiver);
+        // Inspect the first resumed layout without forcing a resize or tapping it.
+        await until('one incoming message and all Nearby controls after resume', async () => {
+            const nodes = await screen(receiver).catch(() => []);
+            const copies = nodes.filter(n => hasLabel(n, message)).length;
+            assert.ok(copies <= 1, 'Nearby rendered duplicate messages on resume.');
+            return copies === 1 && ['Send', 'Disconnect', 'Join voice'].every(label => control(nodes, label, 'button'));
+        }, 15_000);
+        await writeFile(join(artifacts, receiver + '-nearby.png'), await adb('exec-out', 'screencap', '-p'));
+    }
+
+    await startApp(smokePackage);
+    await press(smokePackage, 'Nearby chat without an account');
+    await press(smokePackage, 'I have an invitation');
+    await waitForControl(smokePackage, 'Received invitation code', 'edit');
+    await dismissIme();
+    await startApp(releasePackage);
+    await press(releasePackage, 'Nearby chat without an account');
+    try {
+        await shell('svc', 'wifi', 'enable');
+        await until('emulator Wi-Fi address', async () =>
+            /inet \d+\./.test(await shell('ip', '-4', 'addr', 'show', 'dev', 'wlan0', 'up')));
+        await press(releasePackage, 'Create invitation');
+        await press(releasePackage, 'Copy invitation');
+        await startApp(smokePackage);
+        await dismissIme();
+        await press(smokePackage, 'Paste invitation');
+        await press(smokePackage, 'Create reply');
+        await press(smokePackage, 'Copy reply');
+        await startApp(releasePackage);
+        await press(releasePackage, 'Paste reply');
+        await press(releasePackage, 'Continue to verification');
+        await waitForControl(releasePackage, 'Codes match', 'button');
+        const first = await verifyCode(releasePackage);
+        await startApp(smokePackage);
+        await waitForControl(smokePackage, 'Codes match', 'button');
+        assert.ok(first === await verifyCode(smokePackage), 'Nearby verification codes differ.');
+        await press(smokePackage, 'Codes match');
+        await startApp(releasePackage);
+        await press(releasePackage, 'Codes match');
+        await waitForControl(releasePackage, 'Join voice', 'button');
+        await sendAndResume(releasePackage, smokePackage, 'Nearby first');
+        await sendAndResume(smokePackage, releasePackage, 'Nearby second');
+        await sendAndResume(releasePackage, smokePackage, 'Nearby third');
+        console.log('Nearby messages and controls survived three Android background/resume cycles.');
+    } finally {
+        await shell('svc', 'wifi', 'disable');
+        await shell('am', 'force-stop', releasePackage);
+        await shell('am', 'force-stop', smokePackage);
+    }
+}
+
 async function register(api, username) {
     const password = 'AndroidFixture9!' + randomUUID().replaceAll('-', '');
     const response = await fetch(api + '/api/v1/Auth/signup', {
@@ -168,6 +237,10 @@ try {
     await shell('am', 'force-stop', releasePackage);
     console.log('Default Release APK displayed the offline sign-in screen.');
 
+    await adb('install', smokeApk);
+    if (process.argv.includes('--nearby'))
+        await verifyNearbyResume();
+
     fixture = await startLoopbackFixture(null, serverPublish);
     const hostPort = 'tcp:' + new URL(fixture.api).port;
     await adb('reverse', '--no-rebind', devicePort, hostPort);
@@ -187,7 +260,6 @@ try {
     assert.ok(channel?.id, 'Could not create the fixture channel.');
     const title = channel.title || channel.defaultTitle || 'Channel';
 
-    await adb('install', smokeApk);
     await startApp(smokePackage);
     await tap(await waitForControl(smokePackage, 'Username', 'edit'));
     await input(reader.username);
