@@ -12,7 +12,6 @@ namespace Egroo.UI.Services;
 internal sealed class WorkspaceSession
 {
     private readonly string _tokenKey;
-    private bool IsLegacyProductionApi => Api.AbsoluteUri == "https://api.egroo.org/";
     private readonly ClientRuntime _runtime;
     private readonly StorageService _storage;
     private readonly SessionStorage _state = new();
@@ -20,7 +19,6 @@ internal sealed class WorkspaceSession
     private HubConnection? _hub;
     private DateTimeOffset? _expiresAt;
     private long _connectionGeneration;
-    private bool _importLegacyHistory;
 
     public WorkspaceSession(Uri api, ClientRuntime runtime, Action<string> notify)
     {
@@ -63,9 +61,6 @@ internal sealed class WorkspaceSession
     public async Task RestoreAsync()
     {
         var token = await _storage.GetFromLocalStorage(_tokenKey);
-        var legacy = token is null && IsLegacyProductionApi;
-        if (legacy)
-            token = await _storage.GetFromLocalStorage("token");
         if (token is null)
             return;
         if (ReadTokenExpiry(token) is { } expiresAt && expiresAt <= DateTimeOffset.UtcNow)
@@ -77,15 +72,7 @@ internal sealed class WorkspaceSession
         Http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
         var result = await _auth.RefreshSession();
         if (result.Success && result.Token is { } refreshed)
-        {
             await ConnectAsync(refreshed);
-            if (legacy)
-            {
-                await _storage.SetLocalStorage("egroo.legacyHistoryOwner", User!.Id.ToString("D"));
-                _importLegacyHistory = true;
-                await _storage.RemoveFromLocalStorage("token");
-            }
-        }
         else
             await SignOutAsync();
     }
@@ -128,8 +115,6 @@ internal sealed class WorkspaceSession
             await Encryption.EnsureIdentityAsync(_state.User);
             _state.User = await Users.GetUserPrivateDetails() ?? _state.User;
             await _storage.SetLocalStorage(_tokenKey, token);
-            _importLegacyHistory = IsLegacyProductionApi
-                && await _storage.GetFromLocalStorage("egroo.legacyHistoryOwner") == _state.User.Id.ToString("D");
             _expiresAt = ReadTokenExpiry(token);
         }
         catch
@@ -157,7 +142,6 @@ internal sealed class WorkspaceSession
     public async Task SignOutAsync()
     {
         _state.User = null;
-        _importLegacyHistory = false;
         Http.DefaultRequestHeaders.Authorization = null;
         try
         {
@@ -166,8 +150,6 @@ internal sealed class WorkspaceSession
         finally
         {
             await _storage.RemoveFromLocalStorage(_tokenKey);
-            if (IsLegacyProductionApi)
-                await _storage.RemoveFromLocalStorage("token");
         }
     }
 
@@ -221,8 +203,6 @@ internal sealed class WorkspaceSession
         if (User is not { } user)
             return [];
         var key = HistoryKey(user.Id, channel);
-        if (_importLegacyHistory)
-            await _runtime.InvokeVoidAsync("history.importLegacy", cancellationToken, key, channel);
         return await _runtime.InvokeAsync<Message[]>("history.get", cancellationToken, key, limit);
     }
 

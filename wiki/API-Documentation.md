@@ -14,7 +14,7 @@ All real-time features — user management, friends, channels, messages, and Web
 
 **Base URL (local debug)**: `http://localhost:5176`
 
-**Base URL (production)**: `https://api.egroo.org` (or your own hosted URL)
+For production, use the public HTTPS address of your API, such as `https://api.example.com`.
 
 ## 🔐 Authentication (REST)
 

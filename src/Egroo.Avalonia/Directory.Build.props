@@ -3,7 +3,7 @@
   <PropertyGroup>
     <AvaloniaVersion>12.1.6</AvaloniaVersion>
     <AvaloniaWebViewVersion>12.1.2</AvaloniaWebViewVersion>
-    <EgrooApiUrl Condition="'$(EgrooApiUrl)' == ''">https://api.egroo.org/</EgrooApiUrl>
+    <EgrooApiUrl Condition="'$(EgrooApiUrl)' == ''">http://localhost:5176/</EgrooApiUrl>
     <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>

@@ -26,7 +26,7 @@ dotnet run --project src/Egroo.Server
 dotnet run --project src/Egroo.Avalonia/Desktop
 ```
 
-The default desktop launch profile targets `http://localhost:5176/` for the local SQLite API. Packaged apps use `https://api.egroo.org/` by default. Set `EGROO_API_URL` before starting the executable, or pass `-p:EgrooApiUrl=https://api.example.com/` when publishing.
+The default desktop launch profile and packaged clients target `http://localhost:5176/` on the device running the client. For a self-hosted server, add `-p:EgrooApiUrl=https://api.example.com/` to the publish command, replacing the example address with your API URL. To override the packaged address at runtime, set `EGROO_API_URL` before starting the desktop executable.
 
 ```sh
 dotnet publish src/Egroo.Avalonia/Desktop -c Release -r win-x64 --self-contained
@@ -61,7 +61,7 @@ dotnet publish src/Egroo.Avalonia/Browser -c Release -p:EgrooApiUrl=https://api.
 
 Serve the published `wwwroot` directory over HTTPS. The API must allow the browser origin in `Api:AllowedOrigins`. The browser Dockerfile builds and serves these static assets on port 8080. Set its `EGROO_API_URL` build argument for a self-hosted API.
 
-On an existing production browser session, the new client can import the previous browser's device key and local channel history when served from the same origin. Native app history and private keys in another WebView origin remain in that origin's storage.
+When upgrading from the Blazor client, sign in again. Avalonia restores only sessions saved for the configured API and does not import the older client's channel history. Existing browser data stays in its original storage. A device key can be reused on the same origin if it is registered to the signed-in account.
 
 ## Two-factor authentication
 

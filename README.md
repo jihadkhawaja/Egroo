@@ -1,44 +1,48 @@
-# [Egroo](https://www.egroo.org/)
+# Egroo
 
 <img src="docs/icon.png" alt="Egroo icon" width="96" />
 
-Egroo is a self-hosted chat platform built with .NET 10, Avalonia, ASP.NET Core, and SignalR. The API uses SQLite by default and also supports PostgreSQL. The Avalonia client runs on Windows, macOS, Linux, Android, iOS, and WebAssembly.
+Egroo is a self-hosted chat platform for text, file sharing, and voice calls. The Avalonia client runs on Windows, macOS, Linux, Android, iOS, and the web. The .NET 10 API uses ASP.NET Core and SignalR. It stores data in SQLite by default and also supports PostgreSQL.
+
+[Run locally](#run-locally) · [Self-host](#publish-and-self-host) · [Releases](https://github.com/jihadkhawaja/Egroo/releases)
+
+## Features
 
 - Chat in channels with real-time messaging, typing indicators, and presence.
 - Send end-to-end encrypted messages and attachments using device keys.
 - Join channel voice calls over WebRTC.
-- Pair two nearby devices for end-to-end encrypted text and voice without an Egroo server.
-- Create AI agents, chat with them directly, or mention them in channels.
-- Let agents recall saved notes across sessions, with separate memory for each agent and channel.
+- Pair two devices on the same network for encrypted text and voice with [Nearby chat](docs/Avalonia-Client.md#nearby-chat). No account or Egroo server is required.
+- Create AI agents, chat with them directly, mention them in channels, or assign [one-time tasks](docs/Agent-Tasks.md).
+- Let agents [recall saved notes](#agent-workspaces) across sessions, with separate memory for each agent and channel.
+- Set up [two-factor authentication](docs/Avalonia-Client.md#two-factor-authentication) and a [recovery email](docs/Avalonia-Client.md#recovery-email).
 
 ## Run locally
 
-Initialize the AgentSpace submodule and its MAGICore dependency before building the API. [AgentSpace source](https://github.com/jihadkhawaja/AgentSpace)
+Install the .NET 10 SDK. From the repository root, initialize [AgentSpace](https://github.com/jihadkhawaja/AgentSpace) and its MAGICore dependency before building the API.
 
 ```sh
 git submodule update --init --recursive
 ```
 
-### Agent workspaces
+### Terminal
 
-On Windows and Linux API hosts, an agent can save, recall, and forget notes in its owner's private chats. Each channel has separate memory for that agent. The agent owner can ask it to save or forget notes from within the channel. One-time tasks can recall the owner's private notes. To remove a note from future recall, ask the agent to forget it. **Reset conversation session** resets the current chat session.
+Start the API in one terminal. The default `Local Debug` profile creates and migrates a SQLite database at `src/Egroo.Server/App_Data/local-debug/egroo.db` and saves `local-debug-secrets.json` alongside it.
 
-AgentSpace stores notes and their audit history under `App_Data/agent-workspaces`. When deploying in Docker, keep this directory on the API's persistent data volume. Set `AgentSpace:DataPath` to use a different local directory or set `AgentSpace:Enabled` to `false` to disable the memory tools.
+```sh
+dotnet run --project src/Egroo.Server
+```
+
+In a second terminal, start the desktop client and create an account on the sign-in screen. The client connects to `http://localhost:5176/`.
+
+```sh
+dotnet run --project src/Egroo.Avalonia/Desktop
+```
 
 ### VS Code
 
 With the .NET 10 SDK and the [C# extension](https://marketplace.visualstudio.com/items?itemName=ms-dotnettools.csharp) installed, open `Egroo.code-workspace`, select **Egroo (Desktop + API)** in **Run and Debug**, and press **F5**. VS Code starts the API at `http://localhost:5176`, then opens the Avalonia desktop app. Create an account from the sign-in screen. Stop the API debug session to end both sessions.
 
-The local debug profile creates and migrates `src/Egroo.Server/App_Data/local-debug/egroo.db` at startup. The database and generated `local-debug-secrets.json` stay in that directory between runs. An optional `ConnectionStrings:Sqlite` setting can point to a different SQLite file, with relative paths resolved from the API content root.
-
-### Terminal
-
-Start the API and then the desktop client in separate terminals from the repository root. The `Local Debug` profiles are the defaults for both projects.
-
-```sh
-dotnet run --project src/Egroo.Server
-dotnet run --project src/Egroo.Avalonia/Desktop
-```
+Both launch methods reuse the same local database and secrets between runs. Set `ConnectionStrings:Sqlite` to use a different SQLite file. Relative paths resolve from the API content root.
 
 ### PostgreSQL setup
 
@@ -98,7 +102,7 @@ The [main solution](src/Egroo.slnx) includes the desktop client, server, librari
 
 Self-hosted APIs default to `App_Data/egroo.db` under their content root. Configure your own JWT and encryption secrets for a hosted deployment. Set `Database:Provider` to `PostgreSQL` and supply `ConnectionStrings:DefaultConnection` to use a PostgreSQL server. [Server configuration](wiki/Configuration.md)
 
-Set `EgrooApiUrl` when publishing a client for your own server. To publish the WebAssembly client, install the workload and build against your public API address.
+Clients default to `http://localhost:5176/` on the device running the app or browser. Set `EgrooApiUrl` to your server's HTTPS address when publishing for other devices. For WebAssembly, install the workload and replace the example URL below.
 
 ```sh
 dotnet workload install wasm-tools
@@ -107,7 +111,19 @@ dotnet publish src/Egroo.Avalonia/Browser -c Release -p:EgrooApiUrl=https://api.
 
 Serve the published `wwwroot` directory over HTTPS. Add the web app's origin to `Api:AllowedOrigins` on the API and forward WebSocket upgrades to `/chathub`. For voice across networks, configure ICE and TURN in the server's [voice settings](wiki/Configuration.md#voice-call-settings).
 
-The repository also includes Dockerfiles for the [API](src/Egroo.Server/Dockerfile) and the [static WebAssembly client](src/Egroo.Avalonia/Browser/Dockerfile). The browser Dockerfile accepts `EGROO_API_URL` as a build argument.
+The repository also includes Dockerfiles for the [API](src/Egroo.Server/Dockerfile) and the [static WebAssembly client](src/Egroo.Avalonia/Browser/Dockerfile). Replace the example address with your API URL when building the browser image.
+
+```sh
+docker build -f src/Egroo.Avalonia/Browser/Dockerfile --build-arg EGROO_API_URL=https://api.example.com/ -t egroo-web .
+```
+
+To point an existing browser build at your server, put `{ "apiUrl": "https://api.example.com/" }` in `egroo-config.json` beside `index.html`, using your own API address. This overrides the build setting. See the [container guide](docs/Avalonia-Client.md#container-images) for a Docker example.
+
+### Agent workspaces
+
+On Windows and Linux API hosts, an agent can save, recall, and forget notes in its owner's private chats. Each channel has separate memory for that agent. The agent owner can ask it to save or forget notes from within the channel. One-time tasks can recall the owner's private notes. To remove a note from future recall, ask the agent to forget it. **Reset conversation session** resets the current chat session.
+
+AgentSpace stores notes and their audit history under `App_Data/agent-workspaces`. When deploying in Docker, keep this directory on the API's persistent data volume. Set `AgentSpace:DataPath` to use a different local directory or set `AgentSpace:Enabled` to `false` to disable the memory tools.
 
 ## Project layout
 

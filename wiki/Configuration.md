@@ -10,7 +10,7 @@ Egroo follows normal ASP.NET Core configuration precedence:
 2. `src/Egroo.Server/appsettings.{Environment}.json`
 3. environment variables
 
-The web client also has one build-time constant in `src/Egroo.UI/Constants/Source.cs`.
+The browser client embeds the [API base URL](#api-base-url) at build time.
 
 ## Server Settings
 
@@ -257,7 +257,7 @@ public const string HubConnectionURL = ConnectionURL + HubName;
 - `GET /api/v1/Voice/config` is anonymous because the browser needs ICE server details before call setup
 - rate limiting is applied under the `Api` policy at 100 requests per minute
 - the API automatically applies pending EF Core migrations on startup
-- the client release build still uses the API base URL compiled into `src/Egroo.UI/Constants/Source.cs`
+- the browser client reads `apiUrl` from `egroo-config.json` beside `index.html` and falls back to the address embedded at publish time
 
 ## Example Production Server Config
 
