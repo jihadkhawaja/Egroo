@@ -26,7 +26,7 @@ dotnet run --project src/Egroo.Server
 dotnet run --project src/Egroo.Avalonia/Desktop
 ```
 
-The default desktop launch profile targets `http://localhost:5176/` for the local SQLite API. Packaged apps use `https://api.egroo.org/` by default. Set `EGROO_API_URL` before starting the executable, or pass `-p:EgrooApiUrl=https://api.example.com/` when publishing.
+The default desktop launch profile targets `http://localhost:5176/` for the local SQLite API. For a self-hosted server, add `-p:EgrooApiUrl=https://api.example.com/` to the publish command, replacing the example address with your API URL. To override the packaged address at runtime, set `EGROO_API_URL` before starting the desktop executable.
 
 ```sh
 dotnet publish src/Egroo.Avalonia/Desktop -c Release -r win-x64 --self-contained

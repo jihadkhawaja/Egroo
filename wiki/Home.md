@@ -46,7 +46,7 @@ Egroo runs as separate development processes:
 
 - `src/Egroo.Server` hosts the default SQLite API and SignalR backend on `http://localhost:5176`
 - `src/Egroo.Avalonia/Browser` publishes the static WebAssembly client
-- `src/Egroo.UI/Constants/Source.cs` controls the UI's API base URL
+- `EgrooApiUrl` sets the client's API base URL at build time
 
 The API applies pending EF Core migrations on startup.
 

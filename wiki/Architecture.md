@@ -218,5 +218,5 @@ sequenceDiagram
 
 - the default `IConnectionTracker` is in-memory and not suitable for horizontal scale on its own
 - `db.Database.MigrateAsync()` applies migrations automatically on API startup
-- release builds still require updating the compiled API base URL in `src/Egroo.UI/Constants/Source.cs`
+- client builds embed the API base URL supplied through the `EgrooApiUrl` MSBuild property
 - reverse proxies must forward WebSocket upgrades for `/chathub`

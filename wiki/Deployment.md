@@ -17,7 +17,7 @@ Read these before scaling out:
 
 - the default SignalR connection tracker is in-memory
 - multi-instance deployments should replace `IConnectionTracker` with a distributed implementation such as Redis
-- the web app release build points to `https://api.egroo.org/` unless you change `src/Egroo.UI/Constants/Source.cs` before building
+- the browser client embeds its API address at build time. Set `EgrooApiUrl` for a .NET publish or pass the `EGROO_API_URL` Docker build argument
 - the API expects valid database, JWT, and encryption settings at startup
 - database migrations run automatically when the API starts
 
@@ -53,11 +53,11 @@ Operational consequence:
 
 ## Building Release Images
 
-From the repository root:
+Run these commands from the repository root, replacing `https://api.example.com/` with the public address of your API.
 
 ```bash
 docker build -f src/Egroo.Server/Dockerfile -t egroo-server .
-docker build -f src/Egroo.Avalonia/Browser/Dockerfile -t egroo-web .
+docker build -f src/Egroo.Avalonia/Browser/Dockerfile --build-arg EGROO_API_URL=https://api.example.com/ -t egroo-web .
 ```
 
 Both Dockerfiles publish .NET 10 applications and expose port `8080` inside the container.
