@@ -257,7 +257,7 @@ public const string HubConnectionURL = ConnectionURL + HubName;
 - `GET /api/v1/Voice/config` is anonymous because the browser needs ICE server details before call setup
 - rate limiting is applied under the `Api` policy at 100 requests per minute
 - the API automatically applies pending EF Core migrations on startup
-- the browser client uses the API address supplied through `EgrooApiUrl` at publish time
+- the browser client reads `apiUrl` from `egroo-config.json` beside `index.html` and falls back to the address embedded at publish time
 
 ## Example Production Server Config
 

@@ -124,7 +124,9 @@ The browser's network panel shows requests going to another API host.
 
 ### Fix
 
-Rebuild the web app with your public API address and redeploy the static files. Pass `-p:EgrooApiUrl=https://api.example.com/` to `dotnet publish` or `--build-arg EGROO_API_URL=https://api.example.com/` to `docker build`. Replace the example URL with your own. Changing a running container's environment leaves the embedded address unchanged.
+Check `egroo-config.json` beside `index.html` first. Its `apiUrl` value overrides the embedded address. Set it to your public API URL and reload the page.
+
+To change the embedded address, pass `-p:EgrooApiUrl=https://api.example.com/` to `dotnet publish` or `--build-arg EGROO_API_URL=https://api.example.com/` to `docker build`. Replace the example URL with your own and redeploy the web app.
 
 ## Tests Fail After Environment Setup
 

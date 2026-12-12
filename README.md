@@ -2,7 +2,7 @@
 
 <img src="docs/icon.png" alt="Egroo icon" width="96" />
 
-Egroo is a self-hosted chat platform for text, file sharing, and voice calls. The Avalonia client runs on Windows, macOS, Linux, Android, iOS, and the web. The .NET 10 API uses ASP.NET Core and SignalR, with SQLite by default or PostgreSQL for an existing database server.
+Egroo is a self-hosted chat platform for text, file sharing, and voice calls. The Avalonia client runs on Windows, macOS, Linux, Android, iOS, and the web. The .NET 10 API uses ASP.NET Core and SignalR. It stores data in SQLite by default and also supports PostgreSQL.
 
 [Run locally](#run-locally) · [Self-host](#publish-and-self-host) · [Releases](https://github.com/jihadkhawaja/Egroo/releases)
 
@@ -116,6 +116,8 @@ The repository also includes Dockerfiles for the [API](src/Egroo.Server/Dockerfi
 ```sh
 docker build -f src/Egroo.Avalonia/Browser/Dockerfile --build-arg EGROO_API_URL=https://api.example.com/ -t egroo-web .
 ```
+
+To point an existing browser build at your server, put `{ "apiUrl": "https://api.example.com/" }` in `egroo-config.json` beside `index.html`, using your own API address. This overrides the build setting. See the [container guide](docs/Avalonia-Client.md#container-images) for a Docker example.
 
 ### Agent workspaces
 
